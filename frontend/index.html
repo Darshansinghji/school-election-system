@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>School Election System</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Poppins', sans-serif; background: #f0f4ff; min-height: 100vh; }
+
+  /* NAV */
+  .nav { background: linear-gradient(135deg, #1a237e, #283593); padding: 0 2rem; display: flex; align-items: center; justify-content: space-between; height: 64px; box-shadow: 0 2px 12px rgba(0,0,0,0.2); flex-wrap: wrap; }
+  .nav-logo { color: white; font-size: 1.2rem; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+  .nav-logo span { font-size: 1.5rem; }
+  .nav-tabs { display: flex; gap: 4px; }
+  .nav-tab { background: none; border: none; color: rgba(255,255,255,0.7); padding: 8px 16px; border-radius: 8px; cursor: pointer; font-family: 'Poppins', sans-serif; font-size: 0.85rem; font-weight: 500; transition: all 0.2s; }
+  .nav-tab:hover, .nav-tab.active { background: rgba(255,255,255,0.15); color: white; }
+
+  /* MAIN */
+  .main { max-width: 1100px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+  /* HERO BANNER */
+  .hero { background: linear-gradient(135deg, #1a237e 0%, #3949ab 50%, #5c6bc0 100%); border-radius: 20px; padding: 2.5rem; color: white; margin-bottom: 2rem; position: relative; overflow: hidden; }
+  .hero::before { content: '🏫'; position: absolute; right: 2rem; top: 50%; transform: translateY(-50%); font-size: 6rem; opacity: 0.15; }
+  .hero h1 { font-size: 2rem; font-weight: 800; margin-bottom: 0.4rem; }
+  .hero p { font-size: 1rem; opacity: 0.85; }
+  .election-status { display: inline-flex; align-items: center; gap: 8px; margin-top: 1rem; background: rgba(255,255,255,0.15); padding: 6px 14px; border-radius: 20px; font-size: 0.85rem; font-weight: 600; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .dot.open { background: #69f0ae; animation: pulse 1.5s infinite; }
+  .dot.closed { background: #ff5252; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  /* VOTER ID BAR */
+  .voter-bar { background: white; border-radius: 14px; padding: 1.2rem 1.5rem; margin-bottom: 2rem; box-shadow: 0 2px 12px rgba(0,0,0,0.06); display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; position: sticky; top: 12px; z-index: 50; }
+  .voter-bar label { font-weight: 600; color: #333; font-size: 0.9rem; white-space: nowrap; }
+  .voter-bar input, .voter-bar select { flex: 1; min-width: 160px; border: 2px solid #e0e0e0; border-radius: 8px; padding: 9px 14px; font-family: 'Poppins', sans-serif; font-size: 0.9rem; outline: none; transition: border 0.2s; }
+  .voter-bar input:focus, .voter-bar select:focus { border-color: #3f51b5; }
+  .voter-bar .hint { font-size: 0.78rem; color: #888; }
+
+  /* GROUP HEADERS (School / Houses) */
+  .group-divider { display: flex; align-items: center; gap: 14px; margin: 2.5rem 0 1.5rem; }
+  .group-divider:first-child { margin-top: 0; }
+  .group-icon { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; color: white; flex-shrink: 0; }
+  .group-title { font-size: 1.25rem; font-weight: 800; }
+  .group-sub { font-size: 0.78rem; color: #888; margin-top: 1px; }
+  .group-line { flex: 1; height: 2px; background: #e8e8e8; }
+
+  .grp-school .group-icon { background: linear-gradient(135deg, #1a237e, #5c6bc0); }
+  .grp-school .group-title { color: #1a237e; }
+  .grp-agni .group-icon { background: linear-gradient(135deg, #d84315, #ff7043); }
+  .grp-agni .group-title { color: #bf360c; }
+  .grp-vayu .group-icon { background: linear-gradient(135deg, #0277bd, #4fc3f7); }
+  .grp-vayu .group-title { color: #01579b; }
+  .grp-jal .group-icon { background: linear-gradient(135deg, #00838f, #4dd0e1); }
+  .grp-jal .group-title { color: #006064; }
+  .grp-prithvi .group-icon { background: linear-gradient(135deg, #2e7d32, #81c784); }
+  .grp-prithvi .group-title { color: #1b5e20; }
+
+  /* SECTION HEADER (within group, e.g. Head Boy / Head Girl / House Captain) */
+  .section-header { display: flex; align-items: center; gap: 12px; margin-bottom: 1.2rem; margin-top: 1.5rem; }
+  .section-header:first-of-type { margin-top: 0; }
+  .section-badge { padding: 6px 16px; border-radius: 20px; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; }
+  .section-header h3 { font-size: 1.05rem; font-weight: 700; color: #333; }
+
+  /* CARDS GRID */
+  .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1.1rem; margin-bottom: 1rem; }
+  .card { background: white; border-radius: 16px; padding: 1.3rem; text-align: center; box-shadow: 0 2px 12px rgba(0,0,0,0.06); border: 2px solid transparent; cursor: pointer; transition: all 0.25s; position: relative; }
+  .card:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(63,81,181,0.15); }
+  .card.selected { border-color: var(--accent); background: linear-gradient(135deg, var(--accent-light), #fff); }
+  .card.voted { opacity: 0.6; cursor: default; }
+  .card-avatar { width: 72px; height: 72px; border-radius: 50%; background: linear-gradient(135deg, #7986cb, #5c6bc0); margin: 0 auto 0.9rem; display: flex; align-items: center; justify-content: center; font-size: 1.7rem; color: white; font-weight: 700; overflow: hidden; }
+  .card-avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .card h4 { font-size: 0.95rem; font-weight: 700; color: #222; margin-bottom: 4px; }
+  .card .class-tag { font-size: 0.74rem; color: #888; margin-bottom: 6px; }
+  .card .motto { font-size: 0.74rem; color: #555; font-style: italic; line-height: 1.4; min-height: 1em; }
+  .selected-check { position: absolute; top: 10px; right: 10px; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: white; display: flex; align-items: center; justify-content: center; font-size: 0.7rem; }
+
+  /* VOTE BTN */
+  .vote-section { display: flex; align-items: center; gap: 1rem; margin: 2.5rem 0; flex-wrap: wrap; position: sticky; bottom: 16px; background: white; padding: 1rem 1.4rem; border-radius: 14px; box-shadow: 0 4px 20px rgba(0,0,0,0.12); z-index: 40; }
+  .btn { padding: 12px 28px; border-radius: 10px; border: none; font-family: 'Poppins', sans-serif; font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+  .btn-primary { background: linear-gradient(135deg, #1a237e, #3f51b5); color: white; box-shadow: 0 4px 14px rgba(63,81,181,0.3); }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(63,81,181,0.4); }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+  .btn-danger { background: #f44336; color: white; }
+  .btn-success { background: #4caf50; color: white; }
+  .btn-outline { background: white; border: 2px solid #e0e0e0; color: #555; }
+  .btn-outline:hover { border-color: #3f51b5; color: #3f51b5; }
+  .btn-sm { padding: 7px 16px; font-size: 0.8rem; }
+
+  /* ALERT */
+  .alert { padding: 12px 16px; border-radius: 10px; margin-bottom: 1rem; font-size: 0.88rem; font-weight: 500; }
+  .alert-success { background: #e8f5e9; color: #2e7d32; border-left: 4px solid #4caf50; }
+  .alert-error { background: #ffebee; color: #c62828; border-left: 4px solid #f44336; }
+  .alert-info { background: #e3f2fd; color: #1565c0; border-left: 4px solid #2196f3; }
+
+  /* RESULTS */
+  .results-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1rem; }
+  @media(max-width:700px){ .results-grid { grid-template-columns: 1fr; } }
+  .results-panel { background: white; border-radius: 16px; padding: 1.5rem; box-shadow: 0 2px 12px rgba(0,0,0,0.06); margin-bottom: 1rem; }
+  .results-panel h4 { font-size: 0.95rem; font-weight: 700; margin-bottom: 1.1rem; display: flex; align-items: center; gap: 8px; color: #333; }
+  .result-row { display: flex; align-items: center; gap: 12px; margin-bottom: 1rem; }
+  .result-rank { width: 26px; height: 26px; border-radius: 50%; background: #e0e0e0; display: flex; align-items: center; justify-content: center; font-size: 0.74rem; font-weight: 700; flex-shrink: 0; }
+  .rank-1 { background: gold; color: #333; }
+  .rank-2 { background: silver; color: #333; }
+  .rank-3 { background: #cd7f32; color: white; }
+  .result-info { flex: 1; }
+  .result-name { font-weight: 600; font-size: 0.88rem; color: #222; }
+  .result-bar-wrap { margin-top: 4px; background: #f0f0f0; border-radius: 4px; height: 6px; }
+  .result-bar { height: 100%; border-radius: 4px; transition: width 0.8s ease; background: linear-gradient(90deg, #1a237e, #5c6bc0); }
+  .result-votes { font-weight: 700; font-size: 0.88rem; color: #333; white-space: nowrap; }
+
+  /* STATS */
+  .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 2rem; }
+  .stat-card { background: white; border-radius: 14px; padding: 1.2rem; text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+  .stat-num { font-size: 2rem; font-weight: 800; color: #1a237e; }
+  .stat-label { font-size: 0.78rem; color: #888; margin-top: 4px; }
+
+  /* ADMIN */
+  .admin-panel { background: white; border-radius: 16px; padding: 1.5rem; box-shadow: 0 2px 12px rgba(0,0,0,0.06); margin-bottom: 1.5rem; }
+  .admin-panel h3 { font-size: 1.1rem; font-weight: 700; color: #1a237e; margin-bottom: 1.2rem; padding-bottom: 0.8rem; border-bottom: 2px solid #f0f0f0; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+  @media(max-width:600px){ .form-row { grid-template-columns: 1fr; } }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-group label { font-size: 0.82rem; font-weight: 600; color: #555; }
+  .form-group input, .form-group select, .form-group textarea { border: 2px solid #e8e8e8; border-radius: 8px; padding: 9px 12px; font-family: 'Poppins', sans-serif; font-size: 0.88rem; outline: none; transition: border 0.2s; }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: #3f51b5; }
+  .admin-table { width: 100%; border-collapse: collapse; font-size: 0.87rem; }
+  .admin-table th { text-align: left; padding: 10px 12px; background: #f5f5f5; color: #555; font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.5px; }
+  .admin-table td { padding: 12px; border-bottom: 1px solid #f0f0f0; color: #333; vertical-align: middle; }
+  .admin-table tr:last-child td { border-bottom: none; }
+  .status-badge { padding: 3px 10px; border-radius: 12px; font-size: 0.75rem; font-weight: 600; }
+  .status-active { background: #e8f5e9; color: #2e7d32; }
+  .status-inactive { background: #fafafa; color: #999; border: 1px solid #eee; }
+  .toggle-switch { position: relative; display: inline-block; width: 48px; height: 26px; }
+  .toggle-switch input { opacity: 0; width: 0; height: 0; }
+  .toggle-slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background: #ccc; border-radius: 26px; transition: 0.3s; }
+  .toggle-slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 3px; bottom: 3px; background: white; border-radius: 50%; transition: 0.3s; }
+  input:checked + .toggle-slider { background: #4caf50; }
+  input:checked + .toggle-slider:before { transform: translateX(22px); }
+
+  /* TOAST */
+  .toast { position: fixed; bottom: 2rem; right: 2rem; padding: 14px 20px; border-radius: 12px; color: white; font-weight: 600; font-size: 0.9rem; z-index: 9999; animation: slideIn 0.3s ease; box-shadow: 0 4px 20px rgba(0,0,0,0.2); max-width: 320px; }
+  .toast-success { background: #2e7d32; }
+  .toast-error { background: #c62828; }
+  @keyframes slideIn { from{transform:translateY(20px);opacity:0} to{transform:translateY(0);opacity:1} }
+
+  .empty { text-align: center; padding: 2rem; color: #bbb; grid-column: 1/-1; }
+  .empty-icon { font-size: 2.5rem; margin-bottom: 0.5rem; }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-logo"><span>🗳️</span> School Election</div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="requestPage('vote')">Vote</button>
+    <button class="nav-tab" onclick="requestPage('results')">Results</button>
+    <button class="nav-tab" onclick="requestPage('admin')">Admin Panel</button>
+  </div>
+</nav>
+
+<div class="main">
+
+  <!-- ===== VOTE PAGE ===== -->
+  <div id="page-vote">
+    <div class="hero">
+      <h1 id="election-title">School Election 2024</h1>
+      <p id="school-name">Cast your vote for School Leaders & House Captains</p>
+      <div class="election-status">
+        <div class="dot open" id="status-dot"></div>
+        <span id="status-text">Election Open</span>
+      </div>
+    </div>
+
+    <div class="voter-bar">
+      <label>📋 Your Roll Number:</label>
+      <input type="text" id="voter-id" placeholder="e.g. 10A001" maxlength="20">
+      <label>🏠 Your House:</label>
+      <select id="voter-house" onchange="onHouseChange()">
+        <option value="">Select your house</option>
+        <option value="agni">🔥 AGNI</option>
+        <option value="vayu">💨 VAYU</option>
+        <option value="jal">💧 JAL</option>
+        <option value="prithvi">🌿 PRITHVI</option>
+      </select>
+      <span class="hint">Select once — applies to all your votes below</span>
+    </div>
+
+    <div id="vote-alert"></div>
+
+    <div id="vote-content"></div>
+
+    <div class="vote-section">
+      <button class="btn btn-primary" id="submit-vote-btn" onclick="submitVotes()">🗳️ Submit My Votes</button>
+      <span id="vote-hint" style="color:#888;font-size:0.85rem;"></span>
+    </div>
+  </div>
+
+  <!-- ===== RESULTS PAGE ===== -->
+  <div id="page-results" style="display:none">
+    <div class="hero">
+      <h1>📊 Election Results</h1>
+      <p>Live vote count — updates in real time</p>
+    </div>
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-num" id="r-total">0</div><div class="stat-label">Total Votes Cast</div></div>
+      <div class="stat-card"><div class="stat-num" id="r-categories">0</div><div class="stat-label">Voting Categories</div></div>
+      <div class="stat-card"><div class="stat-num" id="r-candidates">0</div><div class="stat-label">Total Candidates</div></div>
+    </div>
+    <div id="results-content"></div>
+    <div style="text-align:center">
+      <button class="btn btn-outline" onclick="loadResults()">🔄 Refresh Results</button>
+    </div>
+  </div>
+
+  <!-- ===== ADMIN PAGE ===== -->
+  <div id="page-admin" style="display:none">
+    <div class="hero" style="background:linear-gradient(135deg,#212121,#424242)">
+      <h1>⚙️ Admin Panel</h1>
+      <p>Manage candidates, categories, settings</p>
+    </div>
+
+    <!-- Election Settings -->
+    <div class="admin-panel">
+      <h3>🔧 Election Settings</h3>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Election Title</label>
+          <input type="text" id="s-title" placeholder="e.g. School Election 2024">
+        </div>
+        <div class="form-group">
+          <label>School Name</label>
+          <input type="text" id="s-school" placeholder="e.g. Delhi Public School">
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:1rem">
+        <span style="font-size:0.88rem;font-weight:600;color:#555">Voting Open/Closed:</span>
+        <label class="toggle-switch">
+          <input type="checkbox" id="s-open" onchange="saveSettings()">
+          <span class="toggle-slider"></span>
+        </label>
+        <span id="s-open-label" style="font-size:0.85rem;color:#888">Open</span>
+      </div>
+      <div style="display:flex;gap:1rem">
+        <button class="btn btn-primary btn-sm" onclick="saveSettings()">💾 Save Settings</button>
+        <button class="btn btn-danger btn-sm" onclick="resetVotes()">🗑️ Reset All Votes</button>
+      </div>
+    </div>
+
+    <!-- Add Candidate -->
+    <div class="admin-panel">
+      <h3>➕ Add New Candidate</h3>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Full Name *</label>
+          <input type="text" id="c-name" placeholder="Student name">
+        </div>
+        <div class="form-group">
+          <label>Election Category *</label>
+          <select id="c-election"></select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Class / Section</label>
+          <input type="text" id="c-class" placeholder="e.g. 10-A">
+        </div>
+        <div class="form-group">
+          <label>Photo</label>
+          <input type="file" id="c-photo" accept="image/*">
+        </div>
+      </div>
+      <div class="form-group" style="margin-bottom:1rem">
+        <label>Motto / Slogan</label>
+        <textarea id="c-motto" rows="2" placeholder="Candidate's election motto..."></textarea>
+      </div>
+      <button class="btn btn-success" onclick="addCandidate()">✅ Add Candidate</button>
+      <div id="add-alert" style="margin-top:1rem"></div>
+    </div>
+
+    <!-- Candidates List -->
+    <div class="admin-panel">
+      <h3>👥 All Candidates</h3>
+      <div style="overflow-x:auto">
+        <table class="admin-table" id="candidates-table">
+          <thead><tr><th>Name</th><th>Category</th><th>Class</th><th>Votes</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="candidates-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Login Modal -->
+<div id="login-overlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:9998; align-items:center; justify-content:center;">
+  <div style="background:white; border-radius:16px; padding:2rem; width:90%; max-width:340px; box-shadow:0 10px 40px rgba(0,0,0,0.3);">
+    <h3 id="login-title" style="font-size:1.1rem; font-weight:700; color:#1a237e; margin-bottom:1.2rem; text-align:center;">🔒 Login Required</h3>
+    <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:1rem;">
+      <input type="text" id="login-username" placeholder="Username" style="border:2px solid #e0e0e0; border-radius:8px; padding:10px 14px; font-family:'Poppins',sans-serif; font-size:0.9rem; outline:none;">
+      <input type="password" id="login-password" placeholder="Password" style="border:2px solid #e0e0e0; border-radius:8px; padding:10px 14px; font-family:'Poppins',sans-serif; font-size:0.9rem; outline:none;">
+    </div>
+    <div id="login-error" style="color:#c62828; font-size:0.8rem; margin-bottom:0.8rem; min-height:1em;"></div>
+    <div style="display:flex; gap:10px;">
+      <button class="btn btn-outline btn-sm" style="flex:1" onclick="closeLogin()">Cancel</button>
+      <button class="btn btn-primary btn-sm" style="flex:1" onclick="attemptLogin()">Login</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="toast" style="display:none"></div>
+
+<script>
+// ⚠️ IMPORTANT: After deploying your Django backend on Render, replace the URL below
+// with your Render URL + /api  (e.g. 'https://school-election-backend.onrender.com/api')
+// Keep it as-is only while testing locally.
+const API = 'http://127.0.0.1:8000/api';
+
+// Group display config
+const GROUP_INFO = {
+  school:  { label: 'School Leadership', icon: '🏫', cls: 'grp-school', accent: '#1a237e', accentLight: '#e8eaf6' },
+  agni:    { label: 'AGNI House', icon: '🔥', cls: 'grp-agni', accent: '#d84315', accentLight: '#fbe9e7' },
+  vayu:    { label: 'VAYU House', icon: '💨', cls: 'grp-vayu', accent: '#0277bd', accentLight: '#e1f5fe' },
+  jal:     { label: 'JAL House', icon: '💧', cls: 'grp-jal', accent: '#00838f', accentLight: '#e0f7fa' },
+  prithvi: { label: 'PRITHVI House', icon: '🌿', cls: 'grp-prithvi', accent: '#2e7d32', accentLight: '#e8f5e9' },
+};
+const GROUP_ORDER = ['school','agni','vayu','jal','prithvi'];
+
+let elections = [];       // [{id, name, group, candidates:[...]}]
+let selections = {};      // electionId -> candidateId
+let votedElections = new Set();
+
+// ---- LOGIN GATE (for Results & Admin tabs) ----
+const PROTECTED_PAGES = {
+  results: { username: 'teacher', password: 'results123' },
+  admin:   { username: 'admin',   password: 'admin123' }
+};
+let unlockedPages = new Set();
+let pendingPage = null;
+
+function requestPage(page) {
+  if (page === 'vote' || unlockedPages.has(page)) {
+    showPage(page);
+    return;
+  }
+  pendingPage = page;
+  document.getElementById('login-title').textContent =
+    page === 'admin' ? '🔒 Admin Login Required' : '🔒 Results Login Required';
+  document.getElementById('login-username').value = '';
+  document.getElementById('login-password').value = '';
+  document.getElementById('login-error').textContent = '';
+  document.getElementById('login-overlay').style.display = 'flex';
+  setTimeout(()=>document.getElementById('login-username').focus(), 50);
+}
+
+function closeLogin() {
+  document.getElementById('login-overlay').style.display = 'none';
+  pendingPage = null;
+}
+
+function attemptLogin() {
+  const u = document.getElementById('login-username').value.trim();
+  const p = document.getElementById('login-password').value.trim();
+  const creds = PROTECTED_PAGES[pendingPage];
+  if (creds && u === creds.username && p === creds.password) {
+    unlockedPages.add(pendingPage);
+    document.getElementById('login-overlay').style.display = 'none';
+    const target = pendingPage;
+    pendingPage = null;
+    showPage(target);
+  } else {
+    document.getElementById('login-error').textContent = 'Incorrect username or password.';
+  }
+}
+
+// Allow pressing Enter to submit login
+document.addEventListener('keydown', function(e) {
+  const overlay = document.getElementById('login-overlay');
+  if (overlay && overlay.style.display === 'flex' && e.key === 'Enter') {
+    attemptLogin();
+  }
+});
+
+// ---- NAV ----
+function showPage(page) {
+  ['vote','results','admin'].forEach(p => {
+    document.getElementById('page-'+p).style.display = p===page ? 'block' : 'none';
+    document.querySelectorAll('.nav-tab')[['vote','results','admin'].indexOf(p)].classList.toggle('active', p===page);
+  });
+  if (page==='vote') loadVotePage();
+  if (page==='results') loadResults();
+  if (page==='admin') { loadAdminCandidates(); loadSettingsAdmin(); loadElectionsForAdminSelect(); }
+}
+
+function toast(msg, type='success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast toast-' + type;
+  t.style.display = 'block';
+  setTimeout(()=>{ t.style.display='none'; }, 3500);
+}
+
+function setAlert(id, msg, type) {
+  const el = document.getElementById(id);
+  el.innerHTML = msg ? `<div class="alert alert-${type}">${msg}</div>` : '';
+}
+
+// ---- VOTE PAGE ----
+async function loadVotePage() {
+  const previousHouse = document.getElementById('voter-house') ? document.getElementById('voter-house').value : '';
+  try {
+    const [settingsRes, eRes] = await Promise.all([
+      fetch(API+'/settings/'),
+      fetch(API+'/elections/')
+    ]);
+    const settings = await settingsRes.json();
+    elections = await eRes.json();
+
+    document.getElementById('election-title').textContent = settings.election_title;
+    document.getElementById('school-name').textContent = settings.school_name;
+    const dot = document.getElementById('status-dot');
+    const stText = document.getElementById('status-text');
+    dot.className = 'dot ' + (settings.is_open ? 'open' : 'closed');
+    stText.textContent = settings.is_open ? 'Election Open' : 'Election Closed';
+
+    if (previousHouse) document.getElementById('voter-house').value = previousHouse;
+    renderVoteContent();
+    updateVoteHint();
+  } catch(e) {
+    setAlert('vote-alert', '⚠️ Could not connect to server. Make sure Django is running on port 8000.', 'error');
+  }
+}
+
+function onHouseChange() {
+  renderVoteContent();
+  updateVoteHint();
+}
+
+function renderVoteContent() {
+  const container = document.getElementById('vote-content');
+  const selectedHouse = document.getElementById('voter-house').value;
+
+  // group elections by group
+  const byGroup = {};
+  elections.forEach(e => { (byGroup[e.group] = byGroup[e.group] || []).push(e); });
+
+  let html = '';
+  GROUP_ORDER.forEach(groupKey => {
+    // School elections (Head Boy/Girl) always show. House elections only show for the selected house.
+    if (groupKey !== 'school' && groupKey !== selectedHouse) return;
+
+    const groupElections = byGroup[groupKey];
+    if (!groupElections || !groupElections.length) return;
+    const info = GROUP_INFO[groupKey];
+    html += `
+      <div class="group-divider ${info.cls}">
+        <div class="group-icon">${info.icon}</div>
+        <div>
+          <div class="group-title">${info.label}</div>
+          <div class="group-sub">${groupKey==='school' ? 'Vote for your school-wide leaders' : 'Vote for your house captain'}</div>
+        </div>
+        <div class="group-line"></div>
+      </div>
+    `;
+    groupElections.forEach(election => {
+      const badgeColor = info.accent;
+      html += `
+        <div class="section-header">
+          <span class="section-badge" style="background:${info.accentLight};color:${badgeColor}">${election.name}</span>
+        </div>
+        <div class="cards-grid" id="cards-${election.id}" data-accent="${info.accent}" data-accent-light="${info.accentLight}"></div>
+      `;
+    });
+  });
+
+  if (!selectedHouse) {
+    html += `<div class="alert alert-info" style="margin-top:1rem">🏠 Select your house above to see your House Captain candidates.</div>`;
+  }
+
+  container.innerHTML = html || '<div class="empty"><div class="empty-icon">🕐</div><p>No elections set up yet</p></div>';
+
+  // now render candidate cards for each visible election
+  elections.forEach(election => {
+    if (election.group === 'school' || election.group === selectedHouse) {
+      renderCandidateCards(election);
+    }
+  });
+}
+
+function renderCandidateCards(election) {
+  const el = document.getElementById('cards-'+election.id);
+  if (!el) return;
+  const accent = el.dataset.accent;
+  const accentLight = el.dataset.accentLight;
+  const candidates = election.candidates;
+  const isVoted = votedElections.has(election.id);
+
+  if (!candidates.length) {
+    el.innerHTML = '<div class="empty">No candidates added yet</div>';
+    return;
+  }
+  el.innerHTML = candidates.map(c => {
+    const isSelected = selections[election.id] === c.id;
+    const initial = c.name.charAt(0).toUpperCase();
+    const avatar = c.photo_url ? `<img src="${c.photo_url}" alt="${c.name}">` : initial;
+    return `
+      <div class="card ${isSelected?'selected':''} ${isVoted?'voted':''}"
+           style="--accent:${accent};--accent-light:${accentLight}"
+           onclick="selectCandidate(${election.id}, ${c.id}, ${isVoted})">
+        ${isSelected ? `<div class="selected-check">✓</div>` : ''}
+        <div class="card-avatar">${avatar}</div>
+        <h4>${c.name}</h4>
+        <div class="class-tag">${c.class_name || ''}</div>
+        <div class="motto">${c.motto ? '"'+c.motto+'"' : ''}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function selectCandidate(electionId, candidateId, isVoted) {
+  if (isVoted) return;
+  selections[electionId] = selections[electionId] === candidateId ? null : candidateId;
+  const election = elections.find(e => e.id === electionId);
+  renderCandidateCards(election);
+  updateVoteHint();
+}
+
+function updateVoteHint() {
+  const hint = document.getElementById('vote-hint');
+  const selectedHouse = document.getElementById('voter-house').value;
+  const visibleElections = elections.filter(e => e.group === 'school' || e.group === selectedHouse);
+  const remaining = visibleElections.filter(e => !votedElections.has(e.id) && !selections[e.id]).length;
+  hint.textContent = remaining ? `${remaining} categor${remaining===1?'y':'ies'} not yet selected` : 'All selections made!';
+}
+
+async function submitVotes() {
+  const voterIdRaw = document.getElementById('voter-id').value.trim();
+  const voterHouse = document.getElementById('voter-house').value;
+  if (!voterIdRaw) { setAlert('vote-alert','Please enter your roll number first.','error'); return; }
+  if (!voterHouse) { setAlert('vote-alert','Please select your house first.','error'); return; }
+
+  const toVote = Object.entries(selections)
+    .filter(([eid, cid]) => cid)
+    .map(([eid, cid]) => ({ candidate_id: cid, voter_id: voterIdRaw, voter_house: voterHouse, election_id: parseInt(eid) }));
+
+  if (!toVote.length) { setAlert('vote-alert','Please select at least one candidate.','error'); return; }
+
+  setAlert('vote-alert','','');
+  const btn = document.getElementById('submit-vote-btn');
+  btn.disabled = true; btn.textContent = 'Submitting...';
+
+  let errors = [];
+  let successCount = 0;
+  for (const v of toVote) {
+    try {
+      const res = await fetch(API+'/vote/', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({candidate_id: v.candidate_id, voter_id: v.voter_id, voter_house: v.voter_house})
+      });
+      const data = await res.json();
+      if (!res.ok) errors.push(data.error);
+      else { votedElections.add(v.election_id); successCount++; }
+    } catch(e) { errors.push('Server error'); }
+  }
+
+  btn.disabled = false; btn.textContent = '🗳️ Submit My Votes';
+  selections = {};
+  await loadVotePage();
+
+  if (errors.length) setAlert('vote-alert', errors.join('<br>'), 'error');
+  if (successCount) { toast(`🎉 ${successCount} vote(s) submitted successfully!`); if(!errors.length) setAlert('vote-alert','✅ Votes submitted! Thank you for participating.','success'); }
+}
+
+// ---- RESULTS ----
+async function loadResults() {
+  try {
+    const res = await fetch(API+'/results/');
+    const data = await res.json();
+    document.getElementById('r-total').textContent = data.total_votes;
+    document.getElementById('r-categories').textContent = data.results.length;
+    document.getElementById('r-candidates').textContent = data.results.reduce((s,r)=>s+r.candidates.length,0);
+
+    const byGroup = {};
+    data.results.forEach(r => { (byGroup[r.group] = byGroup[r.group] || []).push(r); });
+
+    let html = '';
+    GROUP_ORDER.forEach(groupKey => {
+      const groupResults = byGroup[groupKey];
+      if (!groupResults || !groupResults.length) return;
+      const info = GROUP_INFO[groupKey];
+      html += `
+        <div class="group-divider ${info.cls}">
+          <div class="group-icon">${info.icon}</div>
+          <div><div class="group-title">${info.label}</div></div>
+          <div class="group-line"></div>
+        </div>
+        <div class="results-grid">
+      `;
+      groupResults.forEach(r => {
+        const total = r.candidates.reduce((s,c)=>s+c.vote_count,0);
+        html += `
+          <div class="results-panel">
+            <h4>${groupKey==='school'?'':info.icon+' '} ${r.election_name}</h4>
+            ${renderResultRows(r.candidates, total, info.accent)}
+          </div>
+        `;
+      });
+      html += `</div>`;
+    });
+    document.getElementById('results-content').innerHTML = html || '<p style="color:#888">No results yet.</p>';
+  } catch(e) {
+    document.getElementById('results-content').innerHTML='<p style="color:#888">Could not load results.</p>';
+  }
+}
+
+function renderResultRows(candidates, total, accent) {
+  if (!candidates.length) return '<p style="color:#aaa;font-size:0.85rem">No candidates</p>';
+  return candidates.map((c,i) => {
+    const pct = total > 0 ? Math.round(c.vote_count/total*100) : 0;
+    return `
+      <div class="result-row">
+        <div class="result-rank rank-${i+1}">${i+1}</div>
+        <div class="result-info">
+          <div class="result-name">${c.name}</div>
+          <div class="result-bar-wrap">
+            <div class="result-bar" style="width:${pct}%;background:linear-gradient(90deg, ${accent}, ${accent}aa)"></div>
+          </div>
+        </div>
+        <div class="result-votes">${c.vote_count} <small style="font-weight:400;color:#888">(${pct}%)</small></div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ---- ADMIN ----
+async function loadSettingsAdmin() {
+  try {
+    const res = await fetch(API+'/settings/');
+    const s = await res.json();
+    document.getElementById('s-title').value = s.election_title;
+    document.getElementById('s-school').value = s.school_name;
+    document.getElementById('s-open').checked = s.is_open;
+    document.getElementById('s-open-label').textContent = s.is_open ? 'Open' : 'Closed';
+  } catch(e) {}
+}
+
+async function saveSettings() {
+  const isOpen = document.getElementById('s-open').checked;
+  document.getElementById('s-open-label').textContent = isOpen ? 'Open' : 'Closed';
+  try {
+    await fetch(API+'/settings/', {
+      method:'PUT', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        election_title: document.getElementById('s-title').value,
+        school_name: document.getElementById('s-school').value,
+        is_open: isOpen
+      })
+    });
+    toast('Settings saved!');
+  } catch(e) { toast('Error saving settings','error'); }
+}
+
+async function resetVotes() {
+  if (!confirm('⚠️ Are you sure you want to reset ALL votes? This cannot be undone!')) return;
+  const res = await fetch(API+'/reset-votes/', {method:'POST'});
+  if (res.ok) { toast('All votes reset!'); loadAdminCandidates(); }
+  else toast('Error resetting votes','error');
+}
+
+async function loadElectionsForAdminSelect() {
+  try {
+    const res = await fetch(API+'/admin-elections/');
+    const els = await res.json();
+    const select = document.getElementById('c-election');
+    select.innerHTML = els.map(e => `<option value="${e.id}">${GROUP_INFO[e.group]?.label || e.group} — ${e.name}</option>`).join('');
+  } catch(e) {}
+}
+
+async function addCandidate() {
+  const name = document.getElementById('c-name').value.trim();
+  if (!name) { setAlert('add-alert','Name is required.','error'); return; }
+
+  const formData = new FormData();
+  formData.append('name', name);
+  formData.append('election', document.getElementById('c-election').value);
+  formData.append('class_name', document.getElementById('c-class').value);
+  formData.append('motto', document.getElementById('c-motto').value);
+  const photo = document.getElementById('c-photo').files[0];
+  if (photo) formData.append('photo', photo);
+
+  try {
+    const res = await fetch(API+'/admin-candidates/', {method:'POST', body: formData});
+    const data = await res.json();
+    if (res.ok) {
+      toast('Candidate added successfully!');
+      setAlert('add-alert','','');
+      document.getElementById('c-name').value='';
+      document.getElementById('c-class').value='';
+      document.getElementById('c-motto').value='';
+      document.getElementById('c-photo').value='';
+      loadAdminCandidates();
+    } else {
+      setAlert('add-alert', JSON.stringify(data), 'error');
+    }
+  } catch(e) { setAlert('add-alert','Server error','error'); }
+}
+
+async function loadAdminCandidates() {
+  try {
+    const res = await fetch(API+'/admin-candidates/');
+    const candidates = await res.json();
+    const eRes = await fetch(API+'/admin-elections/');
+    const els = await eRes.json();
+    const electionMap = {};
+    els.forEach(e => electionMap[e.id] = e);
+
+    const tbody = document.getElementById('candidates-tbody');
+    if (!candidates.length) {
+      tbody.innerHTML='<tr><td colspan="6" style="text-align:center;color:#bbb;padding:2rem">No candidates yet. Add one above.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = candidates.map(c => {
+      const e = electionMap[c.election];
+      const groupInfo = e ? GROUP_INFO[e.group] : null;
+      const label = e ? `${groupInfo?.label || e.group} — ${e.name}` : '—';
+      return `
+      <tr>
+        <td><strong>${c.name}</strong></td>
+        <td><span class="status-badge" style="background:${groupInfo?.accentLight||'#eee'};color:${groupInfo?.accent||'#666'}">${label}</span></td>
+        <td>${c.class_name||'-'}</td>
+        <td><strong>${c.vote_count}</strong></td>
+        <td><span class="status-badge ${c.is_active?'status-active':'status-inactive'}">${c.is_active?'Active':'Inactive'}</span></td>
+        <td style="display:flex;gap:6px">
+          <button class="btn btn-outline btn-sm" onclick="toggleActive(${c.id}, ${c.is_active})">${c.is_active?'Deactivate':'Activate'}</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteCandidate(${c.id},'${c.name}')">Delete</button>
+        </td>
+      </tr>
+    `}).join('');
+  } catch(e) {}
+}
+
+async function toggleActive(id, current) {
+  await fetch(API+'/admin-candidates/'+id+'/', {
+    method:'PUT', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({is_active: !current})
+  });
+  loadAdminCandidates();
+}
+
+async function deleteCandidate(id, name) {
+  if (!confirm(`Delete candidate "${name}"?`)) return;
+  const res = await fetch(API+'/admin-candidates/'+id+'/', {method:'DELETE'});
+  if (res.ok) { toast('Candidate deleted'); loadAdminCandidates(); }
+  else toast('Error deleting','error');
+}
+
+// Init
+loadVotePage();
+</script>
+</body>
+</html>
